@@ -6,6 +6,20 @@
 
 namespace {
 
+bool g_backgroundInput = false;
+
+LPARAM clientCenter(HWND hwnd) {
+	RECT r{};
+	GetClientRect(hwnd, &r);
+	return MAKELPARAM(r.right / 2, r.bottom / 2);
+}
+
+void post(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, bool debugLog) {
+	if (!PostMessageW(hwnd, msg, wp, lp) && debugLog) {
+		std::cout << "[vrchat_fish] PostMessage failed err=" << GetLastError() << std::endl;
+	}
+}
+
 void sendMouseLeftRaw(DWORD flags, bool debugLog, const char* phaseTag) {
 	INPUT input{};
 	input.type = INPUT_MOUSE;
@@ -21,17 +35,35 @@ void sendMouseLeftRaw(DWORD flags, bool debugLog, const char* phaseTag) {
 namespace infra {
 namespace win {
 
+void setBackgroundInput(bool enabled) {
+	g_backgroundInput = enabled;
+}
+
 void mouseLeftDown(HWND hwnd, const RECT& windowRect, bool debugLog) {
+	if (g_backgroundInput) {
+		post(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, clientCenter(hwnd), debugLog);
+		return;
+	}
 	activateGameWindow(hwnd, windowRect, false, debugLog);
 	sendMouseLeftRaw(MOUSEEVENTF_LEFTDOWN, debugLog, "leftdown");
 }
 
 void mouseLeftUp(HWND hwnd, const RECT& windowRect, bool debugLog) {
+	if (g_backgroundInput) {
+		post(hwnd, WM_LBUTTONUP, 0, clientCenter(hwnd), debugLog);
+		return;
+	}
 	activateGameWindow(hwnd, windowRect, false, debugLog);
 	sendMouseLeftRaw(MOUSEEVENTF_LEFTUP, debugLog, "leftup");
 }
 
 void mouseLeftClickCentered(HWND hwnd, const RECT& windowRect, bool debugLog, int delayMs) {
+	if (g_backgroundInput) {
+		post(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, clientCenter(hwnd), debugLog);
+		Sleep(delayMs);
+		post(hwnd, WM_LBUTTONUP, 0, clientCenter(hwnd), debugLog);
+		return;
+	}
 	activateGameWindow(hwnd, windowRect, true, debugLog);
 	sendMouseLeftRaw(MOUSEEVENTF_LEFTDOWN, debugLog, "leftdown");
 	Sleep(delayMs);
@@ -39,6 +71,10 @@ void mouseLeftClickCentered(HWND hwnd, const RECT& windowRect, bool debugLog, in
 }
 
 void mouseMoveRelative(HWND hwnd, const RECT& windowRect, int dx, int dy, bool debugLog, const char* phaseTag) {
+	if (g_backgroundInput) {
+		// Skipped: the real cursor must not be touched.
+		return;
+	}
 	if (dx == 0 && dy == 0) {
 		return;
 	}
@@ -55,6 +91,13 @@ void mouseMoveRelative(HWND hwnd, const RECT& windowRect, int dx, int dy, bool d
 }
 
 void keyTapVk(HWND hwnd, const RECT& windowRect, WORD vk, bool debugLog, int delayMs) {
+	if (g_backgroundInput) {
+		const LPARAM scan = static_cast<LPARAM>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC)) << 16;
+		post(hwnd, WM_KEYDOWN, vk, 1 | scan, debugLog);
+		Sleep(delayMs);
+		post(hwnd, WM_KEYUP, vk, 1 | scan | (static_cast<LPARAM>(3) << 30), debugLog);
+		return;
+	}
 	activateGameWindow(hwnd, windowRect, false, debugLog);
 	INPUT input{};
 	input.type = INPUT_KEYBOARD;

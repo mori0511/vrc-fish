@@ -24,7 +24,7 @@ namespace infra {
 namespace win {
 namespace capture {
 
-bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string* error) {
+bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string* error, HWND printHwnd) {
 	if (outBgr == nullptr) {
 		assignError(error, "capture output pointer is null");
 		return false;
@@ -73,7 +73,8 @@ bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string*
 		return false;
 	}
 
-	if (BitBlt(
+	// 3 = PW_CLIENTONLY | PW_RENDERFULLCONTENT
+	const BOOL copied = printHwnd != nullptr ? PrintWindow(printHwnd, memDc, 3) : BitBlt(
 		memDc,
 		0,
 		0,
@@ -82,8 +83,9 @@ bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string*
 		screenDc,
 		screenRect.left,
 		screenRect.top,
-		SRCCOPY | CAPTUREBLT) == FALSE) {
-		assignError(error, makeWin32ErrorMessage("BitBlt", GetLastError()));
+		SRCCOPY | CAPTUREBLT);
+	if (copied == FALSE) {
+		assignError(error, makeWin32ErrorMessage(printHwnd != nullptr ? "PrintWindow" : "BitBlt", GetLastError()));
 		SelectObject(memDc, oldObj);
 		DeleteObject(bitmap);
 		DeleteDC(memDc);

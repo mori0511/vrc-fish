@@ -39,6 +39,8 @@ struct AppConfig {
 	double bb_gravity{};
 	double bb_thrust{};
 	double bb_drag{};
+	bool background_input{};
+	bool background_capture{};
 	int bb_sim_horizon{};
 	double bb_margin_ratio{};
 	double bb_boundary_zone{};

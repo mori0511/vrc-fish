@@ -94,6 +94,8 @@ bool loadAppConfig(const std::string& path, AppConfig* outConfig, std::string* e
 	config.force_resolution = ini.getInt("vrchat_fish", "force_resolution", 1);
 	config.target_width = ini.getInt("vrchat_fish", "target_width", 1280);
 	config.target_height = ini.getInt("vrchat_fish", "target_height", 960);
+	config.background_input = ini.getInt("vrchat_fish", "background_input", 0) != 0;
+	config.background_capture = ini.getInt("vrchat_fish", "background_capture", 0) != 0;
 	config.capture_interval_ms = ini.getInt("vrchat_fish", "capture_interval_ms", 80);
 	config.cast_delay_ms = ini.getInt("vrchat_fish", "cast_delay_ms", 200);
 	config.cast_mouse_move_dx = ini.getInt("vrchat_fish", "cast_mouse_move_dx", 0);

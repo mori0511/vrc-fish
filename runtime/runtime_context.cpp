@@ -48,6 +48,7 @@ bool RuntimeContext::initialize(const std::string& configPath) {
 		std::cout << logWarning << std::endl;
 	}
 
+	infra::win::setBackgroundInput(config_.background_input);
 	hwnd_ = infra::win::findWindowByClassAndTitleContains(config_.window_class, config_.window_title_contains);
 	if (!hwnd_) {
 		const std::string line = "VRChat window not found: class=" + config_.window_class
@@ -126,7 +127,8 @@ RECT RuntimeContext::windowRect() const {
 }
 
 bool RuntimeContext::captureBgr(cv::Mat& outBgr, std::string* error) const {
-	return infra::win::capture::captureDesktopRectBgr(windowRect(), &outBgr, error);
+	return infra::win::capture::captureDesktopRectBgr(
+		windowRect(), &outBgr, error, config_.background_capture ? hwnd_ : nullptr);
 }
 
 void RuntimeContext::mouseLeftDown() const {

@@ -9,7 +9,8 @@ namespace infra {
 namespace win {
 namespace capture {
 
-bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string* error = nullptr);
+// printHwnd != nullptr: ask that window to draw itself, so it may be covered (not minimized).
+bool captureDesktopRectBgr(const RECT& screenRect, cv::Mat* outBgr, std::string* error = nullptr, HWND printHwnd = nullptr);
 
 }  // namespace capture
 }  // namespace win
